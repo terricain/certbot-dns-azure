@@ -7,6 +7,7 @@ from typing import Dict, Tuple
 
 from azure.mgmt.dns import DnsManagementClient
 from azure.mgmt.dns.models import RecordSet, TxtRecord
+from azure.core import AzureClouds
 from azure.core.exceptions import HttpResponseError
 from azure.core.utils import CaseInsensitiveDict
 from azure.identity import ClientSecretCredential, ManagedIdentityCredential, CertificateCredential, AzureCliCredential, WorkloadIdentityCredential
@@ -38,19 +39,18 @@ class Authenticator(dns_common.DNSAuthenticator):
         self._azure_endpoints = {
             "azurepubliccloud": {
                 "ResourceManagerEndpoint": "https://management.azure.com/",
-                "ActiveDirectoryEndpoint": "https://login.microsoftonline.com/"
+                "ActiveDirectoryEndpoint": "https://login.microsoftonline.com/",
+                "AzureCloud": AzureClouds.AZURE_PUBLIC_CLOUD
             },
             "azureusgovernmentcloud": {
                 "ResourceManagerEndpoint": "https://management.usgovcloudapi.net/",
-                "ActiveDirectoryEndpoint": "https://login.microsoftonline.us/"
+                "ActiveDirectoryEndpoint": "https://login.microsoftonline.us/",
+                "AzureCloud": AzureClouds.AZURE_US_GOVERNMENT
             },
             "azurechinacloud": {
                 "ResourceManagerEndpoint": "https://management.chinacloudapi.cn/",
-                "ActiveDirectoryEndpoint": "https://login.chinacloudapi.cn/"
-            },
-            "azuregermancloud": {
-                "ResourceManagerEndpoint": "https://management.microsoftazure.de/",
-                "ActiveDirectoryEndpoint": "https://login.microsoftonline.de/"
+                "ActiveDirectoryEndpoint": "https://login.chinacloudapi.cn/",
+                "AzureCloud": AzureClouds.AZURE_CHINA_CLOUD
             }
         }
 
@@ -100,6 +100,7 @@ class Authenticator(dns_common.DNSAuthenticator):
 
         self._arm_endpoint = self._azure_endpoints[self._azure_environment]["ResourceManagerEndpoint"]
         self._aad_endpoint = self._azure_endpoints[self._azure_environment]["ActiveDirectoryEndpoint"]
+        self._azure_cloud = self._azure_endpoints[self._azure_environment]["AzureCloud"]
         
         # Check we have key value
         dns_zone_mapping_items_has_colon = [':' in value
@@ -347,7 +348,7 @@ class Authenticator(dns_common.DNSAuthenticator):
         :return: Azure DNS client
         :rtype: DnsManagementClient
         """
-        return DnsManagementClient(self.credential, subscription_id, None, self._arm_endpoint, credential_scopes=[self._arm_endpoint + "/.default"])
+        return DnsManagementClient(self.credential, subscription_id, None, cloud_setting=self._azure_cloud, credential_scopes=[self._arm_endpoint + "/.default"])
 
     @staticmethod
     def parse_azure_resource_id(resource_id):

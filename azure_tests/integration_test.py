@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, List, Tuple
 
 import pytest
 from azure.mgmt.dns import DnsManagementClient
+from azure.core import AzureClouds
 from azure.identity import ClientSecretCredential, AzureCliCredential
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ def azure_dns_client() -> DnsManagementClient:
         )
     else:
         creds = AzureCliCredential(tenant_id=os.environ['AZURE_TENANT_ID'])
-    return DnsManagementClient(creds, SUBSCRIPTION_ID, None, 'https://management.azure.com/', credential_scopes=['https://management.azure.com//.default'])
+    return DnsManagementClient(creds, SUBSCRIPTION_ID, None, AzureClouds.AZURE_PUBLIC_CLOUD, credential_scopes=['https://management.azure.com//.default'])
 
 
 @pytest.fixture(scope='function', autouse=True)
